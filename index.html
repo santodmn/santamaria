@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-title" content="Casa">
 <title>Le settimane di casa</title>
 <meta name="claude:search" content="Calendario mensile per gli affitti di una casa, pensato per iPhone. Si tocca il giorno di arrivo e quello di partenza per aggiungere una prenotazione, che si può modificare o togliere. Sotto si vedono ospiti, date, importi e totale.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -180,7 +181,7 @@ async function scrivi(v){
     nuove=n;vecchie=o;$('dlg').close();
     if(v)vista=new Date(data(v.da).getFullYear(),data(v.da).getMonth(),1,12);
     disegna();
-  }catch(e){$('errore').textContent='Non salvato. Controlla la connessione e di avere il permesso di modifica, poi riprova.'}
+  }catch(e){$('errore').textContent='Non salvato. Controlla la connessione, poi riprova.'}
   $('salva').disabled=$('togli').disabled=false;
 }
 $('form').onsubmit=e=>{
@@ -200,14 +201,29 @@ $('prima').onclick=()=>sposta(-1);$('dopo').onclick=()=>sposta(1);
 let x0,y0;
 $('griglia').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 $('griglia').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))sposta(dx<0?1:-1)},{passive:true});
-function locale(){
-  try{nuove=JSON.parse(localStorage.getItem('prenotazioni'))||{};vecchie=JSON.parse(localStorage.getItem('settimane'))||{}}catch(e){}
-  pronto=true;$('stato').textContent='Attenzione: le prenotazioni restano salvate solo in questo browser.';disegna();
+async function chiama(q,opt){const r=await fetch('/api/dati'+q,{cache:'no-store',...opt});if(!r.ok)throw new Error(r.status);return r.json()}
+const url=p=>'?p='+encodeURIComponent(p);
+const remoto={
+  doc:p=>({set:v=>chiama(url(p),{method:'PUT',body:JSON.stringify(v)}),delete:()=>chiama(url(p),{method:'DELETE'})}),
+  collection:c=>({onSnapshot:(ok,ko)=>{
+    const leggi=async()=>{if(document.hidden)return;try{const t=await chiama('');ok({docs:Object.entries(t[c]||{}).map(([id,v])=>({id,data:()=>v}))})}catch(e){ko(e)}};
+    leggi();setInterval(leggi,30000);document.addEventListener('visibilitychange',leggi);
+  }})
+};
+// carica nell'archivio comune le prenotazioni rimaste su questo telefono
+async function trasferisci(){
+  for(const col of ['prenotazioni','settimane']){
+    try{
+      const v=JSON.parse(localStorage.getItem(col));if(!v)continue;
+      for(const [id,p] of Object.entries(v))await db.doc(col+'/'+id).set(p);
+      localStorage.removeItem(col);
+    }catch(e){}
+  }
 }
 async function avvia(){
   disegna();
-  db=window.claude?await window.claude.use('db'):null;
-  if(!db)return locale();
+  db=remoto;
+  await trasferisci();
   const lette=new Set();
   const ascolta=(col,metti)=>db.collection(col).onSnapshot(s=>{
     const o={};s.docs.forEach(d=>o[d.id]=d.data());metti(o);lette.add(col);
