@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-title" content="Casa">
-<title>Santamaria Affitto</title>
+<title>Le settimane di casa</title>
 <meta name="claude:search" content="Calendario mensile per gli affitti di una casa, pensato per iPhone. Si tocca il giorno di arrivo e quello di partenza per aggiungere una prenotazione, che si può modificare o togliere. Sotto si vedono ospiti, date, importi e totale.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -113,7 +113,8 @@ function el(tag,testo,cls){const e=document.createElement(tag);if(testo!=null)e.
 const resto=p=>Math.max(0,Math.round(((Number(p.euro)||0)-(Number(p.acconto)||0))*100)/100);
 function mostraResto(){$('resta').textContent='Deve ancora darti: '+euro(resto({euro:$('euro').value,acconto:$('acconto').value}))}
 $('euro').oninput=$('acconto').oninput=mostraResto;
-$('saldato').onclick=()=>{$('acconto').value=$('euro').value;mostraResto()};
+$('saldato').onclick=()=>{if(!$('euro').value){$('errore').textContent='Scrivi prima quanto paga in tutto.';return}
+  $('errore').textContent='';$('acconto').value=$('euro').value;mostraResto()};
 function disegna(){
   $('mese').textContent=vista.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   const g=$('griglia');g.textContent='';
@@ -175,13 +176,13 @@ async function scrivi(v){
     const vecchia=sel&&sel.col==='settimane';
     const id=sel&&!vecchia?sel.id:'p'+Date.now().toString(36);
     const n={...nuove},o={...vecchie};
-    if(v){if(db)await db.doc('prenotazioni/'+id).set(v);n[id]=v}
+    if(v){if(db)await db.doc('prenotazioni/'+id).set(v,vecchia?'&al_posto='+encodeURIComponent('settimane/'+sel.id):sel?'&modifica=1':'');n[id]=v}
     if(sel&&(!v||vecchia)){if(db)await db.doc(sel.col+'/'+sel.id).delete();delete (vecchia?o:n)[sel.id]}
     if(!db){localStorage.setItem('prenotazioni',JSON.stringify(n));localStorage.setItem('settimane',JSON.stringify(o))}
     nuove=n;vecchie=o;$('dlg').close();
     if(v)vista=new Date(data(v.da).getFullYear(),data(v.da).getMonth(),1,12);
     disegna();
-  }catch(e){$('errore').textContent='Non salvato. Controlla la connessione, poi riprova.'}
+  }catch(e){$('errore').textContent=e.message==='410'?'Questa prenotazione è stata tolta da un altro telefono. Chiudi la finestra: non è stata ricreata.':e.message==='409'?'Quelle date sono appena state occupate da un’altra prenotazione. Chiudi e controlla il calendario.':(v?'Non salvata.':'Non è stata tolta.')+' Controlla la connessione, poi riprova.';if(db)leggi()}
   $('salva').disabled=$('togli').disabled=false;
 }
 $('form').onsubmit=e=>{
@@ -201,36 +202,52 @@ $('prima').onclick=()=>sposta(-1);$('dopo').onclick=()=>sposta(1);
 let x0,y0;
 $('griglia').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 $('griglia').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))sposta(dx<0?1:-1)},{passive:true});
-async function chiama(q,opt){const r=await fetch('/api/dati'+q,{cache:'no-store',...opt});if(!r.ok)throw new Error(r.status);return r.json()}
+async function chiama(q,opt){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch('/api/dati'+q,{cache:'no-store',signal:c.signal,...opt});if(!r.ok)throw new Error(r.status);return await r.json()}
+  finally{clearTimeout(t)}
+}
 const url=p=>'?p='+encodeURIComponent(p);
+let scritture=0,ascoltatori=[],lettura=null;
+// una sola lettura per tutti; si scarta se nel frattempo è stato salvato qualcosa
+function leggi(){
+  if(lettura)return lettura;
+  const prima=scritture;
+  return lettura=chiama('').then(t=>{
+    if(prima===scritture)ascoltatori.forEach(([c,ok])=>ok({docs:Object.entries(t[c]||{}).map(([id,v])=>({id,data:()=>v}))}));
+  },e=>ascoltatori.forEach(x=>x[2](e))).finally(()=>lettura=null);
+}
+async function invia(q,opt){scritture++;try{return await chiama(q,opt)}finally{scritture++}}
 const remoto={
-  doc:p=>({set:v=>chiama(url(p),{method:'PUT',body:JSON.stringify(v)}),delete:()=>chiama(url(p),{method:'DELETE'})}),
-  collection:c=>({onSnapshot:(ok,ko)=>{
-    const leggi=async()=>{if(document.hidden)return;try{const t=await chiama('');ok({docs:Object.entries(t[c]||{}).map(([id,v])=>({id,data:()=>v}))})}catch(e){ko(e)}};
-    leggi();setInterval(leggi,30000);document.addEventListener('visibilitychange',leggi);
-  }})
+  doc:p=>({set:(v,extra='')=>invia(url(p)+extra,{method:'PUT',body:JSON.stringify(v)}),delete:()=>invia(url(p),{method:'DELETE'})}),
+  collection:c=>({onSnapshot:(ok,ko)=>{ascoltatori.push([c,ok,ko])}})
 };
 // carica nell'archivio comune le prenotazioni rimaste su questo telefono
 async function trasferisci(){
+  let rimaste=0;
   for(const col of ['prenotazioni','settimane']){
-    try{
-      const v=JSON.parse(localStorage.getItem(col));if(!v)continue;
-      for(const [id,p] of Object.entries(v))await db.doc(col+'/'+id).set(p);
-      localStorage.removeItem(col);
-    }catch(e){}
+    let v;try{v=JSON.parse(localStorage.getItem(col))}catch(e){}
+    if(!v)continue;
+    for(const [id,p] of Object.entries(v)){
+      try{await db.doc(col+'/'+id).set(p,'&nuovo=1');delete v[id];localStorage.setItem(col,JSON.stringify(v))}
+      catch(e){rimaste++}
+    }
   }
+  return rimaste;
 }
 async function avvia(){
   disegna();
   db=remoto;
-  await trasferisci();
+  const rimaste=await trasferisci();
   const lette=new Set();
   const ascolta=(col,metti)=>db.collection(col).onSnapshot(s=>{
     const o={};s.docs.forEach(d=>o[d.id]=d.data());metti(o);lette.add(col);
-    if(lette.size===2){pronto=true;$('stato').textContent=''}
+    if(lette.size===2){pronto=true;$('stato').textContent=rimaste?'Attenzione: '+rimaste+' prenotazioni di questo telefono non sono state caricate (date già occupate o errore di rete).':''}
     disegna();
-  },()=>{$('stato').textContent='Non riesco a leggere le prenotazioni. Ricarica la pagina.'});
+  },e=>{$('stato').textContent='Non riesco a collegarmi all’archivio, quindi non si può prenotare (errore '+(e&&e.message||'di rete')+'). Ricarica la pagina.'});
   ascolta('prenotazioni',o=>nuove=o);ascolta('settimane',o=>vecchie=o);
+  const aggiorna=()=>{if(!document.hidden)leggi()};
+  leggi();setInterval(aggiorna,30000);document.addEventListener('visibilitychange',aggiorna);
 }
 avvia();
 </script>
