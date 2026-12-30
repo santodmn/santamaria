@@ -1,637 +1,222 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Casa Vacanze - Gestione Prenotazioni</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-
-  
-
-  <style>
-    :root {
-      --font-sans: 'Inter', sans-serif;
-      --color-background-primary: #ffffff;
-      --color-background-secondary: #f9fafb;
-      --color-text-primary: #111827;
-      --color-text-secondary: #4b5563;
-      --color-border-secondary: #e5e7eb;
-      --color-border-tertiary: #f3f4f6;
-      --border-radius-md: 8px;
-      --border-radius-lg: 16px;
-      --primary-color: #B07D4A;
-      --primary-hover: #966840;
-      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font-sans); background-color: #f3f4f6; color: var(--color-text-primary); padding: 2rem 1rem; }
-    .app { max-width: 1000px; margin: 0 auto; }
-    
-    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
-    .app-title { font-size: 24px; font-weight: 700; color: var(--color-text-primary); display: flex; align-items: center; }
-    .app-subtitle { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
-    
-    .btn { background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 16px; font-size: 14px; font-weight: 500; color: var(--color-text-primary); cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--shadow-sm); }
-    .btn:hover { background: var(--color-background-secondary); border-color: #d1d5db; }
-    .btn-primary { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-    .btn-danger { color: #dc2626; border-color: #fca5a5; }
-    .btn-danger:hover { background: #fef2f2; border-color: #ef4444; }
-    
-    .section-card { background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); }
-    
-    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 1.5rem; }
-    .stat-card { background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1.25rem; box-shadow: var(--shadow-sm); }
-    .stat-label { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .stat-value { font-size: 26px; font-weight: 700; color: var(--color-text-primary); }
-    .stat-value.income { color: #16a34a; }
-    .stat-value.pending { color: #d97706; }
-    
-    .cal-nav { display: flex; align-items: center; justify-content: center; gap: 24px; margin-bottom: 1.5rem; }
-    .cal-month { font-size: 18px; font-weight: 600; color: var(--color-text-primary); min-width: 200px; text-align: center; }
-    
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-header { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); text-align: center; padding: 6px 0; text-transform: uppercase; }
-    .cal-day { min-height: 85px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-secondary); padding: 6px; background: var(--color-background-primary); display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: background 0.1s; }
-    .cal-day:not(.empty):hover { background: var(--color-background-secondary); }
-    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
-    .cal-day.today { border: 2px solid var(--primary-color); background: #fdfaf7; }
-    .day-num { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
-    .day-num.today-num { color: var(--primary-color); font-weight: 700; }
-    
-    .booking-chip { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    
-    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
-    .section-title { font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
-    
-    .bookings-list { display: flex; flex-direction: column; gap: 12px; }
-    .booking-row { background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 1rem; display: flex; align-items: center; gap: 16px; transition: transform 0.15s; }
-    .booking-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
-    .booking-color-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-    .booking-info { flex: 1; min-width: 0; }
-    .booking-name { font-size: 15px; font-weight: 600; color: var(--color-text-primary); }
-    .booking-dates { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    
-    .booking-finance { text-align: right; flex-shrink: 0; font-size: 13px; }
-    .finance-total { font-size: 15px; font-weight: 600; color: var(--color-text-primary); }
-    .finance-pending { color: #dc2626; font-weight: 500; margin-top: 2px; }
-    .finance-paid { color: #16a34a; font-weight: 500; margin-top: 2px; }
-    
-    .modal-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; transition: all 0.2s; }
-    .modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 1px solid var(--color-border-secondary); padding: 2rem; width: 550px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md); }
-    /* CORRETTO: Variabile colore CSS ripristinata correttamente */
-    .modal-title { font-size: 18px; font-weight: 600; color: var(--color-text-primary); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
-    
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-group.full { grid-column: 1 / -1; }
-    .form-label { font-size: 13px; color: var(--color-text-secondary); font-weight: 600; }
-    .form-input { background: var(--color-background-primary); border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; font-size: 14px; color: var(--color-text-primary); width: 100%; font-family: var(--font-sans); transition: border 0.15s; }
-    .form-input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(176,125,74,0.15); }
-    
-    .color-picker-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-    .color-swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.1s; }
-    .color-swatch:hover { transform: scale(1.15); }
-    .color-swatch.selected { border-color: #111827; transform: scale(1.1); }
-    .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 2rem; }
-    
-    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--color-text-secondary); font-size: 14px; }
-    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border-tertiary); }
-    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
- 
-  @media (max-width: 768px) {
-  body {
-    padding: 1rem 0.5rem;
-  }
-
-  .top-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .btn-primary {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .stats-row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .stat-card {
-    padding: 1rem;
-  }
-
-  .cal-nav {
-    gap: 12px;
-  }
-
-  .cal-month {
-    font-size: 16px;
-    min-width: auto;
-    flex: 1;
-  }
-
-  .cal-grid {
-    gap: 4px;
-  }
-
-  .cal-header {
-    font-size: 11px;
-  }
-
-  .cal-day {
-    min-height: 65px;
-    padding: 4px;
-  }
-
-  .day-num {
-    font-size: 11px;
-  }
-
-  .booking-chip {
-    font-size: 8px;
-    padding: 1px 3px;
-  }
-
-  .booking-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    position: relative;
-    padding-bottom: 3.5rem;
-  }
-
-  .booking-finance {
-    text-align: left;
-    width: 100%;
-    border-top: 1px solid var(--color-border-tertiary);
-    padding-top: 8px;
-  }
-
-  .booking-row div[style*="display:flex"] {
-    position: absolute;
-    bottom: 1rem;
-    right: 1rem;
-    margin-left: 0 !important;
-  }
-
-  .modal {
-    padding: 1.5rem;
-    width: 100%;
-    max-width: 100%;
-    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
-    position: fixed;
-    bottom: 0;
-    max-height: 85vh;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .form-actions {
-    flex-direction: column-reverse;
-    margin-top: 1.5rem;
-  }
-
-  .form-actions .btn {
-    width: 100%;
-    justify-content: center;
-  }
-}
-  
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8">
+<title>Le settimane di casa</title>
+<meta name="claude:search" content="Calendario mensile per gli affitti di una casa, pensato per iPhone. Si tocca il giorno di arrivo e quello di partenza per aggiungere una prenotazione, che si può modificare o togliere. Sotto si vedono ospiti, date, importi e totale.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#eef5f7;--card:#fff;--ink:#12313f;--mute:#506b77;--line:#c5d8de;--hi:#0b6e8a;--on:#fff;--busy:#ffd45c;--busyink:#2e2500;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1d24;--card:#152b34;--ink:#e8f3f6;--mute:#9db8c2;--line:#2d4a56;--hi:#6fd0e8;--on:#06222b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1d24;--card:#152b34;--ink:#e8f3f6;--mute:#9db8c2;--line:#2d4a56;--hi:#6fd0e8;--on:#06222b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:30rem;margin:auto;padding:1rem .6rem}
+h1,h2{font-family:Georgia,serif;margin:.2em 0;font-size:1.5rem}
+p{color:var(--mute);margin:.4em 0}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:2.9rem;padding:.4rem .7rem;touch-action:manipulation}
+.mese{display:flex;justify-content:space-between;align-items:center;margin:.8rem 0 .4rem}
+.mese h2{text-transform:capitalize}
+.mese button{min-width:3.2rem;font-size:1.5rem}
+.griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px}
+.griglia span{text-align:center;color:var(--mute);font-size:.8rem}
+.griglia .g{border:0;border-radius:0;padding:0;height:3.4rem;background-color:var(--card);font-size:1.1rem;overflow:hidden}
+.g small{display:block;font-size:.65rem;height:1rem;white-space:nowrap;overflow:hidden}
+.griglia .g.piena{color:var(--busyink)}
+.griglia .g.scelto{background:var(--hi);color:var(--on)}
+.griglia .g.oggi{box-shadow:inset 0 0 0 2px var(--hi)}
+#aiuto{min-height:3rem;text-align:center}
+#lista{margin-top:1.5rem}
+.persona{padding:.7rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.testa{display:flex;justify-content:space-between;gap:1rem;font-weight:700}
+.testa b{white-space:nowrap}
+.persona button{display:flex;justify-content:space-between;width:100%;margin-top:.4rem;font-size:.95rem}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:18px 18px 0 0;width:100%;max-width:30rem;margin:auto auto 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:#0008}
+label{display:block;margin:.6rem 0}
+input{display:block;width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+.date{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.azioni{display:grid;gap:.5rem;margin-top:.8rem}
+.primo{background:var(--hi);color:var(--on);border-color:var(--hi);font-weight:700}
+#errore,#stato{color:var(--ink);font-weight:600}
+:root{--bg:#fbeedc;--bg2:#f6d5c3;--card:#fffaf2;--ink:#432a20;--mute:#76574a;--line:#e6c9b0;--hi:#8c3f2b;--on:#fff;--libero:#cfe8b9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2a1c18;--bg2:#3d2620;--card:#38271f;--ink:#fbeadb;--mute:#d3b5a3;--line:#5d4134;--hi:#f0a27f;--on:#2a1208;--libero:#a9c795}}
+:root[data-theme=dark]{--bg:#2a1c18;--bg2:#3d2620;--card:#38271f;--ink:#fbeadb;--mute:#d3b5a3;--line:#5d4134;--hi:#f0a27f;--on:#2a1208;--libero:#a9c795}
+body{background:radial-gradient(var(--line) 1.2px,transparent 1.6px) 0 0/22px 22px,linear-gradient(170deg,var(--bg),var(--bg2)) var(--bg);min-height:100vh;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+h1{text-align:center;font-size:1.8rem}
+#calendario,#lista{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:.6rem;box-shadow:0 6px 18px #5a2d1a22}
+.griglia{column-gap:2px}
+.griglia .g{border-radius:10px;color:#35211a;font-weight:700}
+.griglia .g.scelto{background:var(--hi);color:var(--on)}
+button{border-radius:14px}
+.legenda{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.6rem 0 0}
+.legenda span{border-radius:99px;padding:.2rem .7rem;color:#35211a;font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
+.persona{border-left:10px solid var(--tinta,transparent);padding-left:.6rem;margin-bottom:.3rem}
+.griglia{gap:4px}
+.griglia .g{height:3.8rem;font-size:1.3rem;color:#1f1410}
+.g small{font-size:.7rem;font-weight:600;height:1.1rem;padding:0 1px;text-overflow:ellipsis}
+.vuota,.griglia .g.vuota{background:#d5edc2}
+.piena,.griglia .g.piena{background:#ff9f8a;color:#1f1410}
+.griglia .g.scelto{background:var(--hi);color:var(--on)}
+.griglia .g.oggi{box-shadow:inset 0 0 0 3px #1f1410}
+.legenda{margin:0 0 .7rem}
+.legenda span{font-size:1rem;padding:.35rem .9rem;color:#1f1410}
+#sospesi{background:var(--card);border:2px solid var(--hi);border-radius:22px;padding:.6rem .8rem;margin:.6rem 0}
+#sospesi h2{font-size:1.25rem}
+.persona button.voce,#sospesi button.voce{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:.4rem;text-align:left;overflow-wrap:anywhere}
+.deve{color:var(--hi)}
+#resta{color:var(--ink);font-weight:700}
+</style>
 </head>
 <body>
-
-<div class="app" id="app">
-  <div class="top-bar">
-    <div>
-      <div class="app-title"><i class="ti ti-home-heart" style="font-size:26px; margin-right:8px; color:var(--primary-color)"></i>Casa Vacanze</div>
-      <div class="app-subtitle">Gestione prenotazioni e pagamenti</div>
-    </div>
-    <button class="btn btn-primary" id="addBtn"><i class="ti ti-plus"></i>Nuova prenotazione</button>
-  </div>
-
-  <div class="stats-row" id="statsRow">
-    <div class="stat-card"><div class="stat-label">Prenotazioni</div><div class="stat-value" id="statCount">0</div></div>
-    <div class="stat-card"><div class="stat-label">Incassato</div><div class="stat-value income" id="statReceived">€0,00</div></div>
-    <div class="stat-card"><div class="stat-label">Da Incassare</div><div class="stat-value pending" id="statPending">€0,00</div></div>
-  </div>
-
-  <div class="section-card">
-    <div class="cal-nav">
-      <button class="btn" id="prevMonth"><i class="ti ti-chevron-left"></i></button>
-      <div class="cal-month" id="calMonthLabel"></div>
-      <button class="btn" id="nextMonth"><i class="ti ti-chevron-right"></i></button>
-    </div>
-    <div class="cal-grid" id="calGrid"></div>
-    <div id="calLegend"></div>
-  </div>
-
-  <div class="section-card">
-    <div class="section-header">
-      <div class="section-title">Elenco Prenotazioni</div>
-    </div>
-    <div class="bookings-list" id="bookingsList"></div>
-  </div>
+<main>
+<h1>🏡 Le settimane di casa</h1>
+<p id="stato" role="status">Caricamento…</p>
+<div id="sospesi" hidden></div>
+<div id="calendario">
+<div class="mese"><button id="prima" aria-label="Mese precedente">‹</button><h2 id="mese"></h2><button id="dopo" aria-label="Mese successivo">›</button></div>
+<div class="legenda"><span class="vuota">Verde: libera</span><span class="piena">Rosa: affittata</span></div>
+<div class="griglia" id="griglia"></div>
 </div>
-
-<div class="modal-bg" id="modal" style="display:none">
-  <div class="modal">
-    <div class="modal-title">
-      <span id="modalTitleText">Nuova prenotazione</span>
-      <button class="btn" id="closeModal" type="button" style="padding:6px 10px"><i class="ti ti-x"></i></button>
-    </div>
-    <form id="bookingForm">
-      <div class="form-grid">
-        <div class="form-group full">
-          <label class="form-label">Nome ospite</label>
-          <input class="form-input" id="fName" placeholder="Es. Marco Rossi" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Data arrivo (Check-in)</label>
-          <input class="form-input" type="date" id="fCheckIn" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ora arrivo</label>
-          <input class="form-input" type="time" id="fCheckInTime" value="15:00">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Data partenza (Check-out)</label>
-          <input class="form-input" type="date" id="fCheckOut" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Ora partenza</label>
-          <input class="form-input" type="time" id="fCheckOutTime" value="10:00">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Totale soggiorno (€)</label>
-          <input class="form-input" type="number" id="fTotal" placeholder="0.00" min="0" step="0.01">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Acconto ricevuto (€)</label>
-          <input class="form-input" type="number" id="fDeposit" placeholder="0.00" min="0" step="0.01">
-        </div>
-        <div class="form-group full">
-          <label class="form-label">Note</label>
-          <input class="form-input" id="fNotes" placeholder="Note aggiuntive (opzionale)">
-        </div>
-        <div class="form-group full">
-          <label class="form-label">Colore identificativo</label>
-          <div class="color-picker-row" id="colorPicker"></div>
-        </div>
-      </div>
-      <div class="form-actions">
-        <button class="btn" id="cancelModal" type="button">Annulla</button>
-        <button class="btn btn-primary" type="submit" id="saveBookingBtn">Salva</button>
-      </div>
-    </form>
-  </div>
-</div>
-
+<p id="aiuto" role="status"></p>
+<button id="annulla" hidden>Annulla la scelta</button>
+<section id="lista"></section>
+</main>
+<dialog id="dlg">
+<form id="form">
+<h2 id="titolo"></h2>
+<label>Chi ha prenotato<input id="nome" required maxlength="80" autocomplete="off"></label>
+<div class="date"><label>Arrivo<input id="da" type="date" required></label><label>Partenza<input id="a" type="date" required></label></div>
+<label>Quanto paga in tutto (€)<input id="euro" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+<label>Acconto: quanto ti ha già dato (€)<input id="acconto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+<button type="button" id="saldato">Ha pagato tutto</button>
+<p id="resta" aria-live="polite"></p>
+<p id="errore" role="alert"></p>
+<div class="azioni"><button class="primo" id="salva">Salva</button><button type="button" id="togli">Togli prenotazione</button><button type="button" id="chiudi">Annulla</button></div>
+</form>
+</dialog>
 <script>
-const COLORS = ['#B07D4A','#2E7D32','#1565C0','#6A1B9A','#C62828','#00838F','#E65100','#37474F','#AD1457','#558B2F'];
-
-let bookings = [];
-let viewYear, viewMonth;
-let editingId = null;
-let selectedColor = COLORS[0];
-
-const $ = id => document.getElementById(id);
-
-//  QUESTO È IL NUOVO BLOCCO DA INSERIRE AL SUO POSTO
-const SUPABASE_URL = 'https://borppzsrzgrrbbtiidfh.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_KTmK0nnzV22iRM8mNds7sQ_s5VXbGfE';
-
-// Inizializziamo il client usando un nome univoco per evitare conflitti con la libreria
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-
-const db = {
-  get: async (key) => {
-    try {
-      // Interroghiamo la tabella 'bookings_v2' su Supabase
-      const { data, error } = await supabaseClient
-        .from('bookings_v2')
-        .select('data')
-        .eq('id', key)
-        .maybeSingle(); // Gestisce in modo sicuro sia il caso in cui la riga esiste sia quando è vuota
-
-      if (error || !data) return { value: null };
-      
-      // Restituiamo i dati convertiti in stringa JSON come richiesto dalla funzione loadData()
-      return { value: JSON.stringify(data.data) };
-    } catch (e) {
-      console.error("Errore nel caricamento da Supabase:", e);
-      return { value: null };
-    }
-  },
-
-  set: async (key, val) => {
-    try {
-      // Convertiamo la stringa JSON ricevuta in un vero oggetto prima dell'invio
-      const parsedData = JSON.parse(val);
-
-      // Eseguiamo l'upsert su Supabase: aggiorna se esiste, inserisce se manca
-      const { error } = await supabaseClient
-        .from('bookings_v2')
-        .upsert({ id: key, data: parsedData });
-
-      if (error) throw error;
-    } catch (e) {
-      console.error("Errore nel salvataggio su Supabase:", e);
-    }
+const $=id=>document.getElementById(id);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const data=k=>new Date(k+'T12:00');
+const piu=(k,n)=>{const d=data(k);d.setDate(d.getDate()+n);return iso(d)};
+const breve=k=>data(k).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+const euro=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+let vista=new Date();vista=new Date(vista.getFullYear(),vista.getMonth(),1,12);
+let nuove={},vecchie={},db=null,pronto=false,arrivo=null,sel=null;
+// include le prenotazioni della prima versione (una per settimana)
+const tutte=()=>[...Object.entries(nuove).map(([id,p])=>({...p,id,col:'prenotazioni'})),...Object.entries(vecchie).map(([id,p])=>({...p,id,col:'settimane',da:id,a:piu(id,7)}))].sort((x,y)=>x.da<y.da?-1:1);
+const occupa=k=>tutte().find(p=>p.da<=k&&k<p.a);
+const libero=(da,a,me)=>!tutte().some(p=>!(me&&p.id===me.id&&p.col===me.col)&&p.da<a&&da<p.a);
+function el(tag,testo,cls){const e=document.createElement(tag);if(testo!=null)e.textContent=testo;if(cls)e.className=cls;return e}
+const resto=p=>Math.max(0,Math.round(((Number(p.euro)||0)-(Number(p.acconto)||0))*100)/100);
+function mostraResto(){$('resta').textContent='Deve ancora darti: '+euro(resto({euro:$('euro').value,acconto:$('acconto').value}))}
+$('euro').oninput=$('acconto').oninput=mostraResto;
+$('saldato').onclick=()=>{$('acconto').value=$('euro').value;mostraResto()};
+function disegna(){
+  $('mese').textContent=vista.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  const g=$('griglia');g.textContent='';
+  ['lun','mar','mer','gio','ven','sab','dom'].forEach(x=>g.append(el('span',x)));
+  const y=vista.getFullYear(),m=vista.getMonth();
+  for(let i=(vista.getDay()+6)%7;i>0;i--)g.append(el('span'));
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const k=iso(new Date(y,m,d,12)),p=occupa(k),ieri=occupa(piu(k,-1));
+    const b=el('button',d,'g');
+    b.append(el('small',p&&(p.da===k||d===1)?p.nome:''));
+    // il colore è quello della notte che inizia; nessuna riga sopra il numero
+    b.lastChild.textContent=p?p.nome.split(' ')[0]:ieri?'parte':'';
+    b.classList.add(p?'piena':'vuota');
+    if(k===arrivo)b.classList.add('scelto');
+    if(k===iso(new Date()))b.classList.add('oggi');
+    b.setAttribute('aria-label',breve(k)+(p?', affittata a '+p.nome:', libera'));
+    b.disabled=!pronto;b.onclick=()=>tocca(k);g.append(b);
   }
-};
-
-
-async function loadData() {
-  try {
-    const r = await db.get('bookings_v2');
-    if (r && r.value) bookings = JSON.parse(r.value);
-  } catch(e) { bookings = []; }
-}
-
-async function saveData() {
-  try { await db.set('bookings_v2', JSON.stringify(bookings)); } catch(e) {}
-}
-
-function fmtDate(dateStr, timeStr) {
-  if (!dateStr) return '';
-  // Usiamo un array per evitare problemi di fuso orario nell'interpretazione della stringa
-  const parts = dateStr.split('-');
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  const day = d.getDate().toString().padStart(2,'0');
-  const months = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-  return `${day} ${months[d.getMonth()]} ${d.getFullYear()}${timeStr ? ' · '+timeStr : ''}`;
-}
-
-function fmtMoney(n) { 
-  return '€' + parseFloat(n||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); 
-}
-
-function nightsBetween(a, b) {
-  const p1 = a.split('-'), p2 = b.split('-');
-  const d1 = new Date(p1[0], p1[1] - 1, p1[2]);
-  const d2 = new Date(p2[0], p2[1] - 1, p2[2]);
-  return Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
-}
-
-function renderStats() {
-  const total = bookings.length;
-  const received = bookings.reduce((s,b) => s + parseFloat(b.deposit||0), 0);
-  const pending = bookings.reduce((s,b) => s + Math.max(0, parseFloat(b.total||0) - parseFloat(b.deposit||0)), 0);
-  $('statCount').textContent = total;
-  $('statReceived').textContent = fmtMoney(received);
-  $('statPending').textContent = fmtMoney(pending);
-}
-
-function getDaysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
-function getFirstDayOfWeek(y, m) {
-  let d = new Date(y, m, 1).getDay();
-  return (d === 0) ? 6 : d - 1;
-}
-
-function isDateInBooking(dateStr, b) {
-  if (!b.checkIn || !b.checkOut) return false;
-  return dateStr >= b.checkIn && dateStr <= b.checkOut;
-}
-function isCheckIn(dateStr, b) { return b.checkIn === dateStr; }
-function isCheckOut(dateStr, b) { return b.checkOut === dateStr; }
-
-function renderCalendar() {
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  const months = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-  $('calMonthLabel').textContent = `${months[viewMonth]} ${viewYear}`;
-  
-  const grid = $('calGrid');
-  grid.innerHTML = '';
-  const days = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
-  days.forEach(d => {
-    const h = document.createElement('div');
-    h.className = 'cal-header'; h.textContent = d; grid.appendChild(h);
+  $('aiuto').textContent=arrivo?'Arrivo: '+breve(arrivo)+'. Ora tocca il giorno di partenza.':'Tocca il giorno di arrivo. Per cambiare o togliere, tocca un giorno affittato.';
+  $('annulla').hidden=!arrivo;
+  const so=$('sospesi'),debiti=tutte().filter(p=>resto(p)>0);
+  so.hidden=!pronto;so.textContent='';
+  so.append(el('h2',debiti.length?'Devi ancora ricevere '+euro(debiti.reduce((s,p)=>s+resto(p),0)):'✓ Nessun pagamento in sospeso'));
+  debiti.forEach(p=>{const b=el('button',null,'voce');b.append(el('span',p.nome+', arrivo '+breve(p.da)+' '+p.da.slice(0,4)),el('strong',euro(resto(p)),'deve'));b.onclick=()=>apri(p);so.append(b)});
+  const l=$('lista');l.textContent='';l.append(el('h2','Chi ha prenotato nel '+y));
+  const gruppi={};let tot=0;
+  tutte().filter(p=>p.da.startsWith(y+'-')).forEach(p=>{
+    const c=p.nome.trim().toLowerCase(),x=gruppi[c]||(gruppi[c]={nome:p.nome,v:[],tot:0});
+    x.v.push(p);x.tot+=Number(p.euro)||0;tot+=Number(p.euro)||0;
   });
-  
-  const daysInMonth = getDaysInMonth(viewYear, viewMonth);
-  const firstDow = getFirstDayOfWeek(viewYear, viewMonth);
-  
-  for (let i = 0; i < firstDow; i++) {
-    const e = document.createElement('div'); e.className = 'cal-day empty'; grid.appendChild(e);
-  }
-  
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const cell = document.createElement('div');
-    cell.className = 'cal-day' + (dateStr === todayStr ? ' today' : '');
-    
-    cell.onclick = (e) => {
-      if (e.target.closest('.booking-chip')) return;
-      openModal(null, dateStr);
-    };
-    
-    const numEl = document.createElement('div');
-    numEl.className = 'day-num' + (dateStr === todayStr ? ' today-num' : '');
-    numEl.textContent = d; cell.appendChild(numEl);
-    
-    const activeBookings = bookings.filter(b => isDateInBooking(dateStr, b))
-                                   .sort((a, b) => {
-                                      if (isCheckOut(dateStr, a) && isCheckIn(dateStr, b)) return -1;
-                                      if (isCheckIn(dateStr, a) && isCheckOut(dateStr, b)) return 1;
-                                      return 0;
-                                   });
-    
-    activeBookings.forEach(b => {
-      const chip = document.createElement('div');
-      chip.className = 'booking-chip';
-      chip.style.background = b.color + '18';
-      chip.style.color = b.color;
-      chip.style.borderLeft = `3px solid ${b.color}`;
-      let label = b.name.split(' ')[0];
-      if (isCheckIn(dateStr, b)) label = '→ ' + label;
-      else if (isCheckOut(dateStr, b)) label = '← ' + label;
-      chip.textContent = label;
-      chip.title = `${b.name} (${fmtDate(b.checkIn)} - ${fmtDate(b.checkOut)})`; // Aggiunto titolo tooltip UX
-      chip.onclick = (e) => { e.stopPropagation(); editBooking(b.id); };
-      cell.appendChild(chip);
-    });
-    grid.appendChild(cell);
-  }
-  
-  const legend = $('calLegend');
-  if (bookings.length > 0) {
-    const startOfMonth = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-01`;
-    const endOfMonth = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}`;
-    
-    const legendItems = bookings.filter(b => b.checkIn && b.checkOut).filter(b => {
-      return b.checkIn <= endOfMonth && b.checkOut >= startOfMonth;
-    }).map(b => {
-      return `<div class="legend-item" style="cursor:pointer" onclick="editBooking('${b.id}')"><span style="width:10px;height:10px;border-radius:50%;background:${b.color};display:inline-block"></span>${b.name}</div>`;
-    }).join('');
-    legend.innerHTML = legendItems ? `<div class="legend">${legendItems}</div>` : '';
-  } else { legend.innerHTML = ''; }
-}
-
-function renderBookings() {
-  const list = $('bookingsList');
-  if (bookings.length === 0) {
-    list.innerHTML = '<div class="empty-state"><i class="ti ti-calendar-off" style="font-size:36px;display:block;margin-bottom:8px;color:var(--color-text-secondary)"></i>Nessuna prenotazione attiva.</div>';
-    return;
-  }
-  const sorted = [...bookings].sort((a,b) => (a.checkIn||'').localeCompare(b.checkIn||''));
-  list.innerHTML = sorted.map(b => {
-    const total = parseFloat(b.total||0);
-    const dep = parseFloat(b.deposit||0);
-    const remaining = Math.max(0, total - dep);
-    const nights = b.checkIn && b.checkOut ? nightsBetween(b.checkIn, b.checkOut) : 0;
-    return `<div class="booking-row">
-      <div class="booking-color-dot" style="background:${b.color}"></div>
-      <div class="booking-info">
-        <div class="booking-name">${b.name}</div>
-        <div class="booking-dates">
-          <span><i class="ti ti-login" style="color:#16a34a"></i> ${fmtDate(b.checkIn, b.checkInTime)}</span>
-          <span>·</span>
-          <span><i class="ti ti-logout" style="color:#dc2626"></i> ${fmtDate(b.checkOut, b.checkOutTime)}</span>
-          ${nights > 0 ? `<span>·</span> <span style="font-weight:600">${nights} notti</span>` : ''}
-        </div>
-        ${b.notes ? `<div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;font-style:italic;"><i class="ti ti-notes" style="vertical-align:middle"></i> ${b.notes}</div>` : ''}
-      </div>
-      <div class="booking-finance">
-        <div class="finance-total">${fmtMoney(total)}</div>
-        ${dep > 0 ? `<div style="color:var(--color-text-secondary);font-size:11px;margin-top:2px">Acconto: ${fmtMoney(dep)}</div>` : ''}
-        ${remaining > 0 ? `<div class="finance-pending">Resto: ${fmtMoney(remaining)}</div>` : '<div class="finance-paid">Saldato ✓</div>'}
-      </div>
-      <div style="display:flex;gap:6px;margin-left:12px;">
-        <button class="btn" type="button" onclick="editBooking('${b.id}')" style="padding:6px 10px; color:var(--primary-color)"><i class="ti ti-edit"></i></button>
-        <button class="btn btn-danger" type="button" onclick="deleteBooking('${b.id}')" style="padding:6px 10px"><i class="ti ti-trash"></i></button>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function renderColorPicker() {
-  const cp = $('colorPicker'); cp.innerHTML = '';
-  COLORS.forEach(c => {
-    const s = document.createElement('div');
-    s.className = 'color-swatch' + (c === selectedColor ? ' selected' : '');
-    s.style.background = c;
-    s.onclick = () => { selectedColor = c; renderColorPicker(); };
-    cp.appendChild(s);
+  Object.values(gruppi).forEach(x=>{
+    const r=el('div',null,'persona'),t=el('div',null,'testa');t.append(el('span',x.nome),el('b',euro(x.tot)));r.style.setProperty('--tinta','#ff9f8a');r.append(t);
+    x.v.forEach(p=>{const b=el('button');b.className='voce';b.append(el('span',breve(p.da)+' – '+breve(p.a)+': '+euro(Number(p.euro)||0)),el('span','Acconto '+euro(Number(p.acconto)||0)),el('strong',resto(p)?'Deve ancora '+euro(resto(p)):'✓ Saldato',resto(p)?'deve':'ok'));b.onclick=()=>apri(p);r.append(b)});
+    l.append(r);
   });
+  if(!Object.keys(gruppi).length)l.append(el('p','Ancora nessuna prenotazione.'));
+  else{const manca=Object.values(gruppi).flatMap(x=>x.v).reduce((s,p)=>s+resto(p),0);[['Totale '+y,tot],['Già ricevuto',tot-manca],['Da ricevere',manca]].forEach(([n,v])=>{const t=el('div',null,'persona testa');t.append(el('span',n),el('b',euro(v)));l.append(t)})}
 }
-
-function openModal(id, defaultCheckInDate = null) {
-  editingId = id || null;
-  $('modalTitleText').textContent = id ? 'Modifica prenotazione' : 'Nuova prenotazione';
-  if (id) {
-    const b = bookings.find(x => x.id === id);
-    if (b) {
-      $('fName').value = b.name||''; $('fCheckIn').value = b.checkIn||'';
-      $('fCheckInTime').value = b.checkInTime||'15:00'; $('fCheckOut').value = b.checkOut||'';
-      $('fCheckOutTime').value = b.checkOutTime||'10:00'; $('fTotal').value = b.total||'';
-      $('fDeposit').value = b.deposit||''; $('fNotes').value = b.notes||'';
-      selectedColor = b.color || COLORS[0];
-    }
-  } else {
-    $('bookingForm').reset();
-    $('fCheckInTime').value = '15:00';
-    $('fCheckOutTime').value = '10:00';
-    $('fNotes').value = '';
-    if (defaultCheckInDate) {
-      $('fCheckIn').value = defaultCheckInDate;
-    }
-    selectedColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+function tocca(k){
+  const p=occupa(k);
+  if(arrivo){
+    if(k>arrivo&&libero(arrivo,k)){const da=arrivo;arrivo=null;disegna();return apri(null,da,k)}
+    if(k>arrivo){$('aiuto').textContent='In quei giorni la casa è già affittata. Scegli un’altra partenza o annulla.';return}
   }
-  renderColorPicker();
-  $('modal').style.display = 'flex';
+  if(p){arrivo=null;disegna();return apri(p)}
+  arrivo=k;disegna();
 }
-
-function closeModal() { $('modal').style.display = 'none'; editingId = null; }
-
-async function saveBooking() {
-  const name = $('fName').value.trim();
-  const checkIn = $('fCheckIn').value;
-  const checkOut = $('fCheckOut').value;
-  
-  if (!name) {
-    alert("Errore: Inserire il nome dell'ospite.");
-    $('fName').focus();
-    return;
-  }
-  
-  if (checkIn >= checkOut) { 
-    alert("Errore: la data di partenza deve essere successiva alla data di arrivo."); 
-    $('fCheckOut').focus(); 
-    return; 
-  }
-
-  const totalVal = $('fTotal').value ? parseFloat($('fTotal').value) : 0;
-  const depositVal = $('fDeposit').value ? parseFloat($('fDeposit').value) : 0;
-
-  const booking = {
-    id: editingId || Date.now().toString(),
-    name, checkIn, checkInTime: $('fCheckInTime').value,
-    checkOut, checkOutTime: $('fCheckOutTime').value,
-    total: totalVal, deposit: depositVal,
-    notes: $('fNotes').value.trim(), color: selectedColor
-  };
-  
-  if (editingId) { 
-    const i = bookings.findIndex(b => b.id === editingId); 
-    if (i >= 0) bookings[i] = booking; 
-  } else {
-    bookings.push(booking);
-  }
-  
-  await saveData(); 
-  closeModal(); 
-  render();
+function apri(p,da,a){
+  sel=p;
+  $('titolo').textContent=p?'Modifica prenotazione':'Nuova prenotazione';
+  $('nome').value=p?p.nome:'';$('euro').value=p?p.euro:'';$('acconto').value=p&&p.acconto?p.acconto:'';mostraResto();
+  $('da').value=p?p.da:da;$('a').value=p?p.a:a;
+  $('togli').hidden=!p;$('togli').textContent='Togli prenotazione';$('errore').textContent='';
+  $('dlg').showModal();
 }
-
-window.editBooking = openModal;
-window.deleteBooking = async function(id) {
-  if (confirm("Sei sicuro di voler eliminare questa prenotazione?")) {
-    bookings = bookings.filter(b => b.id !== id);
-    await saveData(); 
-    render();
-  }
+async function scrivi(v){
+  $('salva').disabled=$('togli').disabled=true;
+  try{
+    const vecchia=sel&&sel.col==='settimane';
+    const id=sel&&!vecchia?sel.id:'p'+Date.now().toString(36);
+    const n={...nuove},o={...vecchie};
+    if(v){if(db)await db.doc('prenotazioni/'+id).set(v);n[id]=v}
+    if(sel&&(!v||vecchia)){if(db)await db.doc(sel.col+'/'+sel.id).delete();delete (vecchia?o:n)[sel.id]}
+    if(!db){localStorage.setItem('prenotazioni',JSON.stringify(n));localStorage.setItem('settimane',JSON.stringify(o))}
+    nuove=n;vecchie=o;$('dlg').close();
+    if(v)vista=new Date(data(v.da).getFullYear(),data(v.da).getMonth(),1,12);
+    disegna();
+  }catch(e){$('errore').textContent='Non salvato. Controlla la connessione e di avere il permesso di modifica, poi riprova.'}
+  $('salva').disabled=$('togli').disabled=false;
+}
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const v={nome:$('nome').value.trim(),da:$('da').value,a:$('a').value,euro:Number($('euro').value),acconto:Number($('acconto').value)};
+  if(!v.nome)return;
+  if(v.acconto>v.euro)return $('errore').textContent='L’acconto supera il totale da pagare.';
+  if(v.a<=v.da)return $('errore').textContent='La partenza deve essere dopo l’arrivo.';
+  if(!libero(v.da,v.a,sel))return $('errore').textContent='Queste date si sovrappongono a un’altra prenotazione.';
+  scrivi(v);
 };
-
-function render() { renderStats(); renderCalendar(); renderBookings(); }
-
-async function init() {
-  const now = new Date(); viewYear = now.getFullYear(); viewMonth = now.getMonth();
-  await loadData();
-  $('addBtn').onclick = () => openModal();
-  $('closeModal').onclick = closeModal; 
-  $('cancelModal').onclick = closeModal;
-  $('prevMonth').onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } render(); };
-  $('nextMonth').onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } render(); };
-  
-  $('bookingForm').onsubmit = function(e) {
-    e.preventDefault();
-    saveBooking();
-  };
-
-  $('modal').onclick = function(e) { 
-    if (e.target === $('modal')) {
-      closeModal(); 
-    }
-  };
-  render();
+$('togli').onclick=()=>{if($('togli').textContent==='Togli prenotazione')$('togli').textContent='Conferma: togli';else scrivi(null)};
+$('chiudi').onclick=()=>$('dlg').close();
+$('annulla').onclick=()=>{arrivo=null;disegna()};
+const sposta=n=>{vista=new Date(vista.getFullYear(),vista.getMonth()+n,1,12);disegna()};
+$('prima').onclick=()=>sposta(-1);$('dopo').onclick=()=>sposta(1);
+let x0,y0;
+$('griglia').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+$('griglia').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))sposta(dx<0?1:-1)},{passive:true});
+function locale(){
+  try{nuove=JSON.parse(localStorage.getItem('prenotazioni'))||{};vecchie=JSON.parse(localStorage.getItem('settimane'))||{}}catch(e){}
+  pronto=true;$('stato').textContent='Attenzione: le prenotazioni restano salvate solo in questo browser.';disegna();
 }
-init();
+async function avvia(){
+  disegna();
+  db=window.claude?await window.claude.use('db'):null;
+  if(!db)return locale();
+  const lette=new Set();
+  const ascolta=(col,metti)=>db.collection(col).onSnapshot(s=>{
+    const o={};s.docs.forEach(d=>o[d.id]=d.data());metti(o);lette.add(col);
+    if(lette.size===2){pronto=true;$('stato').textContent=''}
+    disegna();
+  },()=>{$('stato').textContent='Non riesco a leggere le prenotazioni. Ricarica la pagina.'});
+  ascolta('prenotazioni',o=>nuove=o);ascolta('settimane',o=>vecchie=o);
+}
+avvia();
 </script>
 </body>
 </html>
